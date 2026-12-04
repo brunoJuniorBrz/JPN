@@ -193,6 +193,8 @@ function internalScenarios(ip:Internal,ctx:Ctx):Scenario[]{
     case "cylindrical-open-top":
       return fail("WIND_CPI_CYLINDRICAL_OUT_OF_DOMAIN","6.3.2.3 pertence a edificações cilíndricas, fora do módulo retangular");
     case "detailed-flow-balance":{
+      if(new Set(ip.openings.map(o=>o.id)).size!==ip.openings.length)
+        fail("WIND_CPI_DUPLICATE_OPENING","identificadores de aberturas repetidos no cenário de pressão interna");
       const cells:CoefficientLookup["cells"]=[];
       const items=ip.openings.map(o=>{
         let ce:number;
