@@ -200,3 +200,22 @@ it("NBR 6123 -> Cpe/Cpi -> pressão -> 4 fachadas -> pilares -> PyNite real -> e
   }
   expect(a.equilibrium.relative_residual).toBeLessThan(1e-8);
 },90000);
+
+it("Cpi detalhado: IDs únicos por cenário, ordem das aberturas não altera pressão",()=>{
+  const p=buildingProject(["W1"]);
+  const a={id:"A",areaM2:1,ce:{from:"windward"}};
+  const b={id:"B",areaM2:1,ce:{from:"leeward"}};
+  const run=(openings:unknown[])=>buildNormativeFacadeTraction(p,input([
+    {id:"W1",windFrom:"+X",internalPressure:{rule:"detailed-flow-balance",openings}}
+  ]));
+  expect(()=>run([a,b,{...a}])).toThrow("WIND_CPI_DUPLICATE_OPENING");
+  expect(()=>run([a,{...b,id:"A"}])).toThrow("WIND_CPI_DUPLICATE_OPENING");
+  const valid=run([a,b]),reversed=run([b,a]);
+  // Equal areas imply Cpi halfway between the existing fixture's Ce values.
+  expect(valid.traction.cases[0].zones.find(z=>z.facadeId==="EAST")!.netPressurePa).toBeCloseTo(Q*.5,6);
+  expect(reversed.traction.cases[0].zones.map(z=>z.netPressurePa)).toEqual(
+    valid.traction.cases[0].zones.map(z=>z.netPressurePa));
+  expect(valid.computedStructuralApproval).toBe(false);
+  expect(valid.fabricationRelease).toBe(false);
+  expect(valid.releaseGate).toBe("NOT_READY_BLOCKED");
+});
