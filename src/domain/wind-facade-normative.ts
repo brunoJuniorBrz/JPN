@@ -226,7 +226,7 @@ export function buildNormativeFacadeTraction(project:Project,raw:unknown){
   if(new Set(input.cases.map(c=>c.id)).size!==input.cases.length)fail("WIND_DUPLICATE_CASE","identificadores repetidos");
   for(const ax of ["X","Y"] as const){
     const pos=faces.find(x=>x.outward==="+"+ax),neg=faces.find(x=>x.outward==="-"+ax),i=ax==="X"?0:1;
-    if(pos&&neg&&Math.abs(Math.abs(pos.outer[0][i]-neg.outer[0][i])/1000-(ax===b.longAxis?b.longSideM:b.shortSideM))>1e-3)
+    if(pos&&neg&&Math.abs((pos.outer[0][i]-neg.outer[0][i])/1000-(ax===b.longAxis?b.longSideM:b.shortSideM))>1e-3)
       fail("WIND_PLAN_MISMATCH","distância entre fachadas opostas em "+ax+" diverge da dimensão em planta declarada");
   }
   const confirmed=new Map(input.coefficientConfirmations.map(c=>[c.cell,c.value]));

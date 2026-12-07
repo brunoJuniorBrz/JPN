@@ -200,3 +200,24 @@ it("NBR 6123 -> Cpe/Cpi -> pressão -> 4 fachadas -> pilares -> PyNite real -> e
   }
   expect(a.equilibrium.relative_residual).toBeLessThan(1e-8);
 },90000);
+
+it("M41: planos opostos devem respeitar o sentido da normal exterior",()=>{
+  const run=(p:ReturnType<typeof buildingProject>)=>buildNormativeFacadeTraction(p,input([wc("W1","+X")]));
+  const p=buildingProject(["W1"]);
+  const faces=p.workspace.spatialPreparation!.physicalFacades!.facades;
+  // Translate each X wall to the opposite plane without changing its normal,
+  // width, height or absolute separation. The old unsigned check accepted it.
+  for(const face of faces){
+    if(face.outward==="+X")for(const v of face.outer)v[0]=0;
+    if(face.outward==="-X")for(const v of face.outer)v[0]=12000;
+  }
+  expect(()=>run(p)).toThrow("WIND_PLAN_MISMATCH");
+  const valid=buildingProject(["W1"]);
+  for(const face of valid.workspace.spatialPreparation!.physicalFacades!.facades)
+    for(const v of face.outer){v[0]+=20000;v[1]-10000;}
+  const translated=run(valid),original=run(buildingProject(["W1"]));
+  expect(translated.traction.cases).toEqual(original.traction.cases);
+  expect(translated.computedStructuralApproval).toBe(false);
+  expect(translated.fabricationRelease).toBe(false);
+  expect(translated.releaseGate).toBe("NOT_READY_BLOCKED");
+});
